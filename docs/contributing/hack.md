@@ -7,6 +7,17 @@ Ready to contribute? Here's how to set up _Watson_ for local development.
 - Python 3.11+
 - [uv](https://docs.astral.sh/uv/) package manager
 
+### Using Nix
+
+If you use [Nix](https://nixos.org/) (with flakes enabled), a development shell
+providing Python, uv and make is available:
+
+    $ nix develop
+
+or, with [direnv](https://direnv.net/), run `direnv allow` once to load it
+automatically. If a virtual environment was previously created with a
+uv-managed Python, remove it first (`rm -rf .venv`).
+
 ## Get started!
 
 1. Fork the [Watson repository](https://github.com/jmaupetit/Watson/) on GitHub.

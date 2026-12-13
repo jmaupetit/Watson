@@ -5,6 +5,7 @@
 
 build/
 .cache/
+.direnv/
 dist/
 docs/_gh-pages
 .eggs/

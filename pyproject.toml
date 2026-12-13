@@ -74,7 +74,7 @@ dev = [
 ]
 
 [tool.codespell]
-skip = "*.lock,*.gif,*.svg,*.json,./site,./htmlcov,./.coverage,./.venv*,./.git,./.*_cache"
+skip = "*.lock,*.gif,*.svg,*.json,./site,./htmlcov,./.coverage,./.venv*,./.direnv,./.git,./.*_cache"
 check-hidden = true
 
 [tool.coverage.run]
