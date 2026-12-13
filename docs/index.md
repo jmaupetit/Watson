@@ -1,4 +1,4 @@
-![logo Watson](img/logo-watson-600px.png)
+![logo Watson](img/logo-watson.svg)
 
 ## Overview
 

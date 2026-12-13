@@ -55,8 +55,8 @@ GitHub Actions then automatically:
 
 * builds the package and publishes it to PyPI
 * deploys the online documentation built with
-  [`mkdocs`](https://www.mkdocs.org/) (`make docs-publish` does the same
-  manually)
+  [`zensical`](https://zensical.org/) to GitHub Pages (`make docs-build`
+  builds it locally)
 
 Finally, draft a new
 [Watson Release on GitHub](https://github.com/jmaupetit/Watson/releases) with

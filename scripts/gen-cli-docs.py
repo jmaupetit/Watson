@@ -67,7 +67,7 @@ class MarkdownFormatter(HelpFormatter):
 
 
 class MkdocsContext(Context):
-    """Click context used to generate mkdocs documentation."""
+    """Click context used to generate the documentation."""
 
     @property
     def command_path(self):

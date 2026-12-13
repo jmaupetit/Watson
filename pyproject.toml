@@ -62,8 +62,6 @@ packages = ["watson"]
 [dependency-groups]
 dev = [
     "codespell>=2.4,<3",
-    "mkdocs>=1.6.1",
-    "mkdocs-bootswatch>=1.1",
     "pytest>=9.0.2",
     "pytest-cov>=7.1.0",
     "pytest-datafiles>=3.0.0",
@@ -71,6 +69,7 @@ dev = [
     "pytest-runner>=6.0.1",
     "ruff>=0.17.6",
     "rumdl>=0.3.5,<0.4",
+    "zensical>=0.1.3",
 ]
 
 [tool.codespell]

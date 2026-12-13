@@ -24,12 +24,13 @@ cmd-docs: ## Make command docs
 
 docs-serve: ## run documentation server 
 docs-serve: docs/user-guide/commands.md
-	uv run mkdocs serve -w docs
+	uv run zensical serve
 .PHONY: docs-serve
 
-docs-publish: ## publish documentation
-	uv run mkdocs gh-deploy --force
-.PHONY: docs-publish
+docs-build: ## build documentation
+docs-build: docs/user-guide/commands.md
+	uv run zensical build --clean --strict
+.PHONY: docs-build
 
 # -- Quality
 lint: ## lint all sources
