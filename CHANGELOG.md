@@ -12,6 +12,14 @@ and this project adheres to
 
 - Add a Nix flake development shell (with direnv support)
 
+### Changed
+
+- Migrate documentation from mkdocs to zensical:
+  - replace `mkdocs` and `mkdocs-bootswatch` with `zensical`
+  - switch to the zensical theme with a light/dark toggle
+  - deploy to GitHub Pages with GitHub Actions instead of the `gh-pages` branch
+  - replace `make docs-publish` with `make docs-build`
+
 ### Fixed
 
 - Reject times with leading text, such as `yesterday 10:15`, instead of silently

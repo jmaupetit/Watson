@@ -1,0 +1,71 @@
+[project]
+site_name = "Watson"
+site_url = "https://jmaupetit.github.io/Watson/"
+site_description = "A wonderful CLI to track your time!"
+site_author = "TailorDev"
+copyright = "Watson, by TailorDev &amp; friends is released under the MIT License."
+repo_url = "https://github.com/jmaupetit/Watson"
+repo_name = "GitHub"
+extra_css = ["css/watson.css"]
+nav = [
+  { "Home" = "index.md" },
+  { "User Guide" = [
+    { "Commands" = "user-guide/commands.md" },
+    { "Configuration" = "user-guide/configuration.md" },
+  ] },
+  { "Contributing" = [
+    { "How to" = "contributing/how-to.md" },
+    { "Hack" = "contributing/hack.md" },
+    { "Pull Request guidelines" = "contributing/pr-guidelines.md" },
+    { "Code of Conduct" = "contributing/coc.md" },
+    { "Release a new version" = "contributing/release-new-version.md" },
+  ] },
+  { "FAQ" = "faq.md" },
+  { "About" = [
+    { "License" = "about/license.md" },
+    { "Release notes" = "about/release-notes.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+logo = "img/logo-icon.svg"
+favicon = "img/logo-icon.svg"
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "teal"
+accent = "teal"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "teal"
+accent = "teal"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+smarty = {}
+toc.permalink = true
+pymdownx.highlight = {}
+pymdownx.superfences = {}
