@@ -439,7 +439,7 @@ def restart(ctx, watson, id, stop_, at_, gap_=True):
         if stop_ or (
             stop_ is None and watson.config.getboolean("options", "stop_on_restart")
         ):
-            ctx.invoke(stop)
+            ctx.invoke(stop, at_=at_)
         else:
             # Raise error here, instead of in watson.start(), otherwise
             # will give misleading error if running frame is the first one

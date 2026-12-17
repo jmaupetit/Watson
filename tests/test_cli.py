@@ -253,3 +253,14 @@ def test_restart_valid_time(runner, watson, mocker, at_dt):
     # Test that the last frame can be restarted
     result = runner.invoke(cli.restart, ["--at", at_dt], obj=watson)
     assert result.exit_code == 0
+
+
+def test_restart_stops_running_frame_at_requested_time(runner, watson):
+    """Restart should stop the running frame at the same time it starts the next."""
+    at = arrow.get(2019, 4, 10, 14, 30, tzinfo=local_tz_info())
+    watson.start("a-project", start_at=at.shift(minutes=-30))
+
+    result = runner.invoke(cli.restart, ["--stop", "--at", at.isoformat()], obj=watson)
+
+    assert result.exit_code == 0, result.output
+    assert watson.frames[-1].stop == watson.current["start"] == at

@@ -16,6 +16,7 @@ and this project adheres to
 
 - Reject times with leading text, such as `yesterday 10:15`, instead of silently
   dropping the text and using today
+- Stop the running frame at the requested time when using `restart --stop --at`
 
 ## [3.0.2] - 2026-11-26
 
