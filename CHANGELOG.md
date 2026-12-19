@@ -16,6 +16,8 @@ and this project adheres to
 
 - Reject times with leading text, such as `yesterday 10:15`, instead of silently
   dropping the text and using today
+- Fix a crash (`IndexError`) when running `start --no-gap`
+  while there are no recorded frames yet
 
 ## [3.0.2] - 2026-11-26
 

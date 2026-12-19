@@ -269,7 +269,7 @@ class Watson(object):
 
         new_frame = {"project": project, "tags": deduplicate(tags)}
         new_frame["start"] = start_at
-        if not gap:
+        if not gap and self.frames:
             stop_of_prev_frame = self.frames[-1].stop
             new_frame["start"] = stop_of_prev_frame
         self.current = new_frame

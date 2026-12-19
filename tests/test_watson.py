@@ -314,6 +314,15 @@ def test_start_nogap(watson):
     assert watson.frames[-1].stop == watson.current["start"]
 
 
+def test_start_nogap_without_previous_frame(watson):
+    """Starting with no gap and no previous frame should start now."""
+    before = arrow.now()
+    watson.start("foo", gap=False)
+
+    assert watson.current["project"] == "foo"
+    assert watson.current["start"] >= before
+
+
 def test_start_project_at(watson):
     """Test starting a project at a given time."""
     now = arrow.now()
