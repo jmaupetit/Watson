@@ -14,6 +14,8 @@ and this project adheres to
 
 ### Fixed
 
+- Count elapsed time up to midnight in `report` and `aggregate`, including on
+  daylight saving transitions, without listing a zero-length entry the next day
 - Reject times with leading text, such as `yesterday 10:15`, instead of silently
   dropping the text and using today
 

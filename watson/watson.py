@@ -536,7 +536,7 @@ class Watson(object):
         for project, project_frames in frames_by_project:
             frames = tuple(project_frames)
             delta = reduce(
-                operator.add, (f.stop - f.start for f in frames), datetime.timedelta()
+                operator.add, (f.duration for f in frames), datetime.timedelta()
             )
             total += delta
 
@@ -561,7 +561,7 @@ class Watson(object):
             for tag in tags_to_print:
                 delta = reduce(
                     operator.add,
-                    (f.stop - f.start for f in frames if tag in f.tags),
+                    (f.duration for f in frames if tag in f.tags),
                     datetime.timedelta(),
                 )
 

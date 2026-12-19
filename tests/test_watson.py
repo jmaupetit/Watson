@@ -89,6 +89,7 @@ def test_current_as_running_frame(watson):
     frame = Frame(cur["start"], None, cur["project"], None, cur["tags"])
 
     assert frame.stop is None
+    assert frame.duration is None
     assert frame.project == "foo"
     assert frame.tags == ["A", "B"]
 
@@ -936,11 +937,8 @@ def test_report_include_partial_frames(
 ):
     """Test report building with frames that cross report boundaries.
 
-    1 event is added that has 2 hours in one day and 1 in the next. The
-    parametrization checks that the report for both days is empty with
-    `include_partial=False` and report the correct amount of hours with
-    `include_partial=False`
-
+    The frame spans two hours on one day and one hour on the next.
+    Only reports that include partial frames should count those hours.
     """
     content = json.dumps(
         [
@@ -961,7 +959,34 @@ def test_report_include_partial_frames(
         to=date,
         include_partial_frames=include_partial,
     )
-    assert report["time"] == pytest.approx(sum_, abs=1e-3)
+    assert report["time"] == sum_
+    assert report["timespan"]["to"] == date.ceil("day")
+
+
+def test_report_frame_ending_at_midnight(watson):
+    """A frame ending at midnight should only appear on the previous day."""
+    midnight = arrow.get("2026-02-15")
+    start = midnight.shift(hours=-1)
+    watson.frames.add("work", start, midnight, ["cli"])
+
+    before = watson.report(start, start, include_partial_frames=True)
+    after = watson.report(midnight, midnight, include_partial_frames=True)
+
+    assert before["projects"][0]["time"] == 3600
+    assert before["projects"][0]["tags"] == [{"name": "cli", "time": 3600}]
+    assert after["projects"] == []
+
+
+@pytest.mark.parametrize("day,hours", [("2024-03-31", 23), ("2024-10-27", 25)])
+def test_report_frame_spanning_clock_change(watson, day, hours):
+    """Count elapsed time when both ends are clipped to local midnights."""
+    date = arrow.get(day).replace(tzinfo="Europe/Paris")
+    watson.frames.add("work", date.shift(hours=-1), date.shift(days=2), ["cli"])
+
+    report = watson.report(date, date, include_partial_frames=True)
+
+    assert report["time"] == hours * 3600
+    assert report["projects"][0]["tags"][0]["time"] == hours * 3600
 
 
 # renaming project updates frame last_updated time

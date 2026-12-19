@@ -63,6 +63,13 @@ class Frame(namedtuple("Frame", HEADERS)):
         """Frame start day."""
         return self.start.floor("day")
 
+    @property
+    def duration(self):
+        """Measure elapsed time even when clipped endpoints share a time zone."""
+        if self.stop is None:
+            return None
+        return self.stop.to("utc") - self.start.to("utc")
+
     def __lt__(self, other):
         """Compare frames by start date."""
         return self.start < other.start
@@ -88,14 +95,17 @@ class Span(object):
         self.timeframe = timeframe
         self.start = start.floor(self.timeframe)
         self.stop = stop.ceil(self.timeframe)
+        # Reports display the last microsecond, but durations run up to the
+        # start of the next period.
+        self.stop_exclusive = stop.ceil(self.timeframe, bounds="[]")
 
     def overlaps(self, frame):
         """Check if the frame overlaps the span."""
-        return frame.start <= self.stop and frame.stop >= self.start
+        return frame.start < self.stop_exclusive and frame.stop > self.start
 
     def __contains__(self, frame):
         """Check if the frame is fully contained in the span."""
-        return frame.start >= self.start and frame.stop <= self.stop
+        return frame.start >= self.start and frame.stop < self.stop_exclusive
 
 
 class Frames(object):
@@ -209,11 +219,8 @@ class Frames(object):
             elif frame in span:
                 yield frame
             elif include_partial_frames and span.overlaps(frame):
-                # If requested, return the part of the frame that is within the
-                # span, for frames that are *partially* within span or reaching
-                # over span
-                start = span.start if frame.start < span.start else frame.start
-                stop = span.stop if frame.stop > span.stop else frame.stop
+                start = max(frame.start, span.start)
+                stop = min(frame.stop, span.stop_exclusive)
                 yield frame._replace(start=start, stop=stop)
 
     def span(self, start, stop):
