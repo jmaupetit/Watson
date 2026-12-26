@@ -80,8 +80,10 @@ class Watson(object):
         try:
             with open(filename) as f:
                 return json.load(f)
-        except IOError:
+        except FileNotFoundError:
             return type()
+        except OSError as e:
+            raise WatsonError("Cannot read JSON file {}: {}".format(filename, e)) from e
         except ValueError as e:
             # If we get an error because the file is empty, we ignore
             # it and return an empty dict. Otherwise, we raise

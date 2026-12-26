@@ -1,5 +1,6 @@
 """Unit tests for the main 'watson' module."""
 
+import errno
 import json
 import os
 
@@ -46,7 +47,7 @@ def test_current_with_empty_file(mocker, watson):
 
 def test_current_with_nonexistent_file(mocker, watson):
     """A missing state file means no current frame."""
-    mocker.patch("builtins.open", side_effect=IOError)
+    mocker.patch("builtins.open", side_effect=FileNotFoundError)
     assert watson.current == {}
 
 
@@ -114,7 +115,7 @@ def test_last_sync_with_empty_file(mocker, watson):
 
 def test_last_sync_with_nonexistent_file(mocker, watson):
     """A missing last_sync file means no last sync date."""
-    mocker.patch("builtins.open", side_effect=IOError)
+    mocker.patch("builtins.open", side_effect=FileNotFoundError)
     assert watson.last_sync == arrow.get(0)
 
 
@@ -183,8 +184,49 @@ def test_frames_with_empty_file(mocker, watson):
 
 def test_frames_with_nonexistent_file(mocker, watson):
     """A missing frames file means no frames."""
-    mocker.patch("builtins.open", side_effect=IOError)
+    mocker.patch("builtins.open", side_effect=FileNotFoundError)
     assert len(watson.frames) == 0
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        PermissionError(errno.EACCES, "Permission denied"),
+        OSError(errno.EIO, "Input/output error"),
+    ],
+)
+def test_add_preserves_frames_when_read_fails(tmp_path, monkeypatch, error):
+    """An unreadable frames file must not be mistaken for an empty history."""
+    frames_file = tmp_path / "frames"
+    backup_file = tmp_path / "frames.bak"
+    original = json.dumps([[4000, 4010, "foo", None, []]])
+    backup = json.dumps([[3601, 3700, "older", None, []]])
+    frames_file.write_text(original)
+    backup_file.write_text(backup)
+    watson = Watson(config_dir=str(tmp_path))
+    real_open = open
+
+    def failing_open(file, *args, **kwargs):
+        if file == watson.frames_file:
+            raise error
+        return real_open(file, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr("builtins.open", failing_open)
+        with pytest.raises(WatsonError, match="JSON file .*frames"):
+            watson.add("bar", arrow.get(5000), arrow.get(5010), [])
+            watson.save()
+
+    assert frames_file.read_text() == original
+    assert backup_file.read_text() == backup
+
+    # Once the file becomes readable, the existing history is still loaded.
+    watson.add("bar", arrow.get(5000), arrow.get(5010), [])
+    watson.save()
+    assert [frame.project for frame in Watson(config_dir=str(tmp_path)).frames] == [
+        "foo",
+        "bar",
+    ]
 
 
 def test_frames_watson_non_valid_json(mocker, watson):
