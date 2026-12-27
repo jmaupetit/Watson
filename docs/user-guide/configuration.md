@@ -125,6 +125,12 @@ Configure how the date is displayed by the `status` command. All
 [Python `strftime` directives](https://docs.python.org/3/library/datetime.html#format-codes)
 are supported.
 
+The `report`, `log` and `aggregate` commands also accept this format for
+`--from` and `--to` if Python's `strptime` can parse it and it includes a
+year. For example, set `options.date_format` to `%d.%m.%Y` to run
+`watson report -f 01.03.2023 -t 03.03.2023`. Built-in formats such as
+`2023-03-01` still take precedence.
+
 #### `options.log_current` (default: `false`)
 
 If `true`, the output of the `log` command will include the currently running
