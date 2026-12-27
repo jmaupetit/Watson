@@ -44,6 +44,7 @@ Else, print the total for each root project.
 By default, the time spent during the last 7 days is printed. This timespan
 can be controlled with the `--from` and `--to` arguments. The dates
 must have the format `YEAR-MONTH-DAY`, like: `2014-05-19`.
+The report includes both dates, even across daylight saving time changes.
 
 You can limit the report to a project or a tag using the `--project` and
 `--tag` options. They can be specified several times each to add multiple

@@ -14,6 +14,8 @@ and this project adheres to
 
 ### Fixed
 
+- Include the last day in `aggregate` reports across the spring daylight saving
+  time change
 - Reject times with leading text, such as `yesterday 10:15`, instead of silently
   dropping the text and using today
 

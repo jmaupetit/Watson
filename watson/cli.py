@@ -1042,6 +1042,7 @@ def aggregate(ctx, watson, current, from_, to, projects, tags, output_format, pa
     By default, the time spent during the last 7 days is printed. This timespan
     can be controlled with the `--from` and `--to` arguments. The dates
     must have the format `YEAR-MONTH-DAY`, like: `2014-05-19`.
+    The report includes both dates, even across daylight saving time changes.
 
     You can limit the report to a project or a tag using the `--project` and
     `--tag` options. They can be specified several times each to add multiple
@@ -1102,7 +1103,8 @@ def aggregate(ctx, watson, current, from_, to, projects, tags, output_format, pa
     2018-11-21 00:00:00,2018-11-21 23:59:59,watson,,77.0
     2018-11-21 00:00:00,2018-11-21 23:59:59,watson,docs,77.0
     """
-    delta = (to - from_).days
+    # Count calendar days, since a local day can be shorter than 24 hours.
+    delta = (to.date() - from_.date()).days
     lines = []
 
     for i in range(delta + 1):

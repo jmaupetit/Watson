@@ -3,6 +3,7 @@
 import re
 from datetime import datetime, timedelta
 from itertools import combinations
+from zoneinfo import ZoneInfo
 
 import arrow
 import pytest
@@ -114,6 +115,20 @@ def test_add_invalid_date(runner, watson, test_dt):
 
 
 # watson aggregate
+
+
+def test_aggregate_across_dst(runner, watson, monkeypatch):
+    """Include the last date even when the clocks move forward."""
+    monkeypatch.setattr(cli, "local_tz_info", lambda: ZoneInfo.no_cache("Europe/Paris"))
+    result = runner.invoke(
+        cli.aggregate, ["-f", "2022-03-26", "-t", "2022-03-28"], obj=watson
+    )
+    assert result.exit_code == 0
+    assert re.findall(r"\d+ March 2022", result.output) == [
+        "26 March 2022",
+        "27 March 2022",
+        "28 March 2022",
+    ]
 
 
 @pytest.mark.parametrize("test_dt,expected", VALID_DATES_DATA)
