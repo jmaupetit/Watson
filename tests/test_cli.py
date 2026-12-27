@@ -175,6 +175,48 @@ def test_report_invalid_date(runner, watson, test_dt):
     assert result.exit_code != 0
 
 
+@pytest.mark.parametrize("cmd", [cli.report, cli.log, cli.aggregate])
+def test_configured_date_range(runner, watson, cmd):
+    """Configured dates select the same local days as ISO dates."""
+    watson.config.set("options", "date_format", "%d.%m.%Y")
+    start = arrow.get(2023, 3, 1, 0, 15, tzinfo=local_tz_info())
+    watson.add("before", start.shift(hours=-2), start.shift(hours=-1), [])
+    watson.add("first", start, start.shift(hours=1), [])
+    end = start.shift(days=2, hours=22)
+    watson.add("last", end, end.shift(hours=1), [])
+    watson.add("outside", start.shift(days=3), start.shift(days=3, hours=1), [])
+
+    result = runner.invoke(cmd, ["-f", "01.03.2023", "-t", "03.03.2023"], obj=watson)
+    assert result.exit_code == 0
+    assert "first" in result.output
+    assert "last" in result.output
+    assert "before" not in result.output
+    assert "outside" not in result.output
+    # An ambiguous configured format must not reinterpret an existing ISO date.
+    watson.config.set("options", "date_format", "%Y-%d-%m")
+    iso = runner.invoke(cmd, ["-f", "2023-03-01", "-t", "2023-03-03"], obj=watson)
+    assert iso.exit_code == 0
+    assert result.output == iso.output
+
+
+@pytest.mark.parametrize(
+    "fmt, value",
+    [
+        ("%d.%m.%Y", "31.02.2023"),
+        ("%d.%m.%Y", "yesterday 01.03.2023"),
+        ("%d.%m", "01.03"),
+        ("%Y.%m.%Q", "2023.03.01x"),
+        ("%Y-%Y", "2023-2023"),
+    ],
+)
+def test_invalid_configured_date(runner, watson, fmt, value):
+    """Invalid dates and display-only formats still produce a usage error."""
+    watson.config.set("options", "date_format", fmt)
+    result = runner.invoke(cli.report, ["-f", value], obj=watson)
+    assert result.exit_code == 2
+    assert "Could not match value" in result.output
+
+
 # watson stop
 
 

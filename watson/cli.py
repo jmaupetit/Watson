@@ -5,6 +5,7 @@ import itertools
 import json
 import operator
 import os
+import re
 from functools import reduce, wraps
 
 import arrow
@@ -97,10 +98,17 @@ class DateTimeParamType(click.ParamType):
 
     name = "datetime"
 
+    def __init__(self, *, date_filter=False):
+        """Allow configured dates only for read-only range filters."""
+        self.date_filter = date_filter
+
     def convert(self, value, param, ctx) -> arrow:
         """Convert the given value to a localized arrow date."""
         if value:
             date = self._parse_multiformat(value)
+            if date is None and self.date_filter:
+                fmt = ctx.obj.config.get("options", "date_format")
+                date = self._parse_configured_date(value, fmt)
             if date is None:
                 raise click.UsageError(
                     "Could not match value '{}' to any supported date format".format(
@@ -118,6 +126,17 @@ class DateTimeParamType(click.ParamType):
                 week_start = ctx.obj.config.get("options", "week_start", "monday")
                 date = apply_weekday_offset(start_time=date, week_start=week_start)
             return date
+
+    @staticmethod
+    def _parse_configured_date(value, fmt):
+        # A display format can omit the year. Do not silently default to 1900.
+        directives = set(re.findall(r"%(.)", fmt or ""))
+        if not directives & {"Y", "y", "G", "x", "c"}:
+            return None
+        try:
+            return arrow.get(datetime.datetime.strptime(value, fmt))
+        except (ValueError, re.error):
+            return None
 
     def _parse_multiformat(self, value) -> arrow:
         date = None
@@ -141,6 +160,7 @@ class DateTimeParamType(click.ParamType):
 
 
 DateTime = DateTimeParamType()
+DateFilter = DateTimeParamType(date_filter=True)
 
 
 def catch_watson_error(func):
@@ -551,7 +571,7 @@ _SHORTCUT_OPTIONS_VALUES = {k: get_start_time_for_period(k) for k in _SHORTCUT_O
     "--from",
     "from_",
     cls=MutuallyExclusiveOption,
-    type=DateTime,
+    type=DateFilter,
     default=arrow.now().shift(days=-7),
     mutually_exclusive=_SHORTCUT_OPTIONS,
     help="The date from when the report should start. Defaults to seven days ago.",
@@ -560,7 +580,7 @@ _SHORTCUT_OPTIONS_VALUES = {k: get_start_time_for_period(k) for k in _SHORTCUT_O
     "-t",
     "--to",
     cls=MutuallyExclusiveOption,
-    type=DateTime,
+    type=DateFilter,
     default=arrow.now(),
     mutually_exclusive=_SHORTCUT_OPTIONS,
     help="The date at which the report should stop (inclusive). Defaults to today.",
@@ -718,7 +738,8 @@ def report(  # noqa: PLR0912
 
     By default, the time spent during the last 7 days is printed. This timespan
     can be controlled with the `--from` and `--to` arguments. The dates
-    must have the format `YEAR-MONTH-DAY`, like: `2014-05-19`.
+    can use `YEAR-MONTH-DAY` (for example, `2014-05-19`) or the date format
+    set in `options.date_format`.
 
     You can also use special shortcut options for easier timespan control:
     `--day` sets the report timespan to the current day (beginning at `00:00h`)
@@ -962,7 +983,7 @@ def report(  # noqa: PLR0912
     "--from",
     "from_",
     cls=MutuallyExclusiveOption,
-    type=DateTime,
+    type=DateFilter,
     default=arrow.now().shift(days=-7),
     mutually_exclusive=_SHORTCUT_OPTIONS,
     help="The date from when the report should start. Defaults to seven days ago.",
@@ -971,7 +992,7 @@ def report(  # noqa: PLR0912
     "-t",
     "--to",
     cls=MutuallyExclusiveOption,
-    type=DateTime,
+    type=DateFilter,
     default=arrow.now(),
     mutually_exclusive=_SHORTCUT_OPTIONS,
     help="The date at which the report should stop (inclusive). Defaults to today.",
@@ -1041,7 +1062,8 @@ def aggregate(ctx, watson, current, from_, to, projects, tags, output_format, pa
 
     By default, the time spent during the last 7 days is printed. This timespan
     can be controlled with the `--from` and `--to` arguments. The dates
-    must have the format `YEAR-MONTH-DAY`, like: `2014-05-19`.
+    can use `YEAR-MONTH-DAY` (for example, `2014-05-19`) or the date format
+    set in `options.date_format`.
 
     You can limit the report to a project or a tag using the `--project` and
     `--tag` options. They can be specified several times each to add multiple
@@ -1166,14 +1188,14 @@ def aggregate(ctx, watson, current, from_, to, projects, tags, output_format, pa
     "-f",
     "--from",
     "from_",
-    type=DateTime,
+    type=DateFilter,
     default=arrow.now().shift(days=-7),
     help="The date from when the log should start. Defaults to seven days ago.",
 )
 @click.option(
     "-t",
     "--to",
-    type=DateTime,
+    type=DateFilter,
     default=arrow.now(),
     help="The date at which the log should stop (inclusive). Defaults to today.",
 )
@@ -1327,7 +1349,8 @@ def log(  # noqa: PLR0912
 
     By default, the sessions from the last 7 days are printed. This timespan
     can be controlled with the `--from` and `--to` arguments. The dates
-    must have the format `YEAR-MONTH-DAY`, like: `2014-05-19`.
+    can use `YEAR-MONTH-DAY` (for example, `2014-05-19`) or the date format
+    set in `options.date_format`.
 
     You can also use special shortcut options for easier timespan control:
     `--day` sets the log timespan to the current day (beginning at `00:00h`)

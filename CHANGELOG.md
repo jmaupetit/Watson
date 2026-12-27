@@ -14,6 +14,8 @@ and this project adheres to
 
 ### Fixed
 
+- Accept `options.date_format` for `--from` and `--to` in `report`, `log` and
+  `aggregate` (#497)
 - Reject times with leading text, such as `yesterday 10:15`, instead of silently
   dropping the text and using today
 
