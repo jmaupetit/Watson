@@ -253,3 +253,29 @@ def test_restart_valid_time(runner, watson, mocker, at_dt):
     # Test that the last frame can be restarted
     result = runner.invoke(cli.restart, ["--at", at_dt], obj=watson)
     assert result.exit_code == 0
+
+
+# watson edit
+
+
+def test_edit_rejects_reversed_frame_while_running(runner, watson, mocker):
+    """Editing a past frame must validate its times even during live tracking."""
+    start = arrow.get(2020, 1, 2, 9, tzinfo=local_tz_info())
+    frame = watson.add("past", start, start.shift(hours=1), [])
+    watson.start("running")
+    watson.save()
+    current = watson.current
+    edited = (
+        '{"project": "past", "tags": [], "start": "2020-01-02 10:00:00", '
+        '"stop": "2020-01-02 09:00:00"}'
+    )
+    editor = mocker.patch("click.edit", side_effect=[edited, None])
+    mocker.patch("click.pause")
+
+    result = runner.invoke(cli.edit, ["-1"], obj=watson)
+
+    assert result.exit_code == 0
+    assert "Task cannot end before it starts." in result.output
+    assert editor.call_count == 2
+    assert watson.frames[-1] == frame
+    assert watson.current == current

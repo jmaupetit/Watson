@@ -1739,7 +1739,7 @@ def edit(watson, confirm_new_project, confirm_new_tag, id):  # noqa: PLR0912, PL
             )
             # if start time of the project is not before end time
             #  raise ValueException
-            if not watson.is_started and start > stop:
+            if stop is not None and start > stop:
                 raise ValueError("Task cannot end before it starts.")
             if start > arrow.utcnow():
                 raise ValueError("Start time cannot be in the future")

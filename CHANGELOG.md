@@ -14,6 +14,7 @@ and this project adheres to
 
 ### Fixed
 
+- Reject edits that end a frame before it starts while another frame is running
 - Reject times with leading text, such as `yesterday 10:15`, instead of silently
   dropping the text and using today
 
