@@ -159,15 +159,40 @@ class Watson(object):
                     make_json_writer(self._format_date, self.last_sync),
                 )
         except OSError as e:
-            raise WatsonError("Impossible to write {}: {}".format(e.filename, e)) from e
+            raise WatsonError(
+                "Impossible to write {}: {}".format(e.filename or self._dir, e)
+            ) from e
 
     @property
     def frames(self):
         """Return all frames (loaded from the frames file if needed)."""
         if self._frames is None:
+            self._check_frames_are_not_lost()
             self.frames = self._load_json_file(self.frames_file, type=list)
 
         return self._frames
+
+    def _check_frames_are_not_lost(self):
+        """Raise an error if the frames file is empty but its backup has frames.
+
+        Watson never writes an empty file, so its content was lost. Starting over
+        would silently drop the whole history, and the next changes would then
+        overwrite the backup too. A missing file is fine: deleting it is the
+        documented way to start over.
+        """
+        if not os.path.exists(self.frames_file) or os.path.getsize(self.frames_file):
+            return
+
+        backup_file = self.frames_file + ".bak"
+        count = len(self._load_json_file(backup_file, type=list))
+        if count:
+            raise WatsonError(
+                "The frames file {} is empty, but its backup {} has {} frame(s). "
+                "Copy the backup over the frames file to restore them, or delete "
+                "the frames file to start over without them.".format(
+                    self.frames_file, backup_file, count
+                )
+            )
 
     @frames.setter
     def frames(self, frames):

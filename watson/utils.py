@@ -260,35 +260,72 @@ def safe_save(path, content, ext=".bak"):
     function may write (unicode) strings to the file object (but doesn't need
     to close it).
 
-    The file to write to is created at a temporary location first. If there is
-    an error creating or writing to the temp file or calling `content`, the
-    destination file is left untouched. Otherwise, if all is well, an existing
-    destination file is backed up to `path` + `ext` (defaults to '.bak') and
-    the temporary file moved into its place.
+    The content is first written to a temporary file next to the destination. If
+    there is an error creating or writing to the temp file or calling `content`,
+    the destination file is left untouched. Otherwise, if all is well, an
+    existing destination file is copied to `path` + `ext` (defaults to '.bak')
+    and the temporary file replaces it in a single step: `path` always holds
+    either its previous content or the new one, even if we are interrupted or if
+    the disk is full.
 
     """
-    tmpfp = tempfile.NamedTemporaryFile(mode="w+", delete=False)
+    tmp_path = _write_tmp_file(path, content)
+    try:
+        if os.path.exists(path):
+            _replace_with_copy(path, path + ext)
+        os.replace(tmp_path, path)
+    except BaseException:
+        _unlink_quietly(tmp_path)
+        raise
+
+
+def _create_tmp_file(path):
+    """Create a temporary file in the same directory as path.
+
+    A file can only be replaced in a single step by another one of the same
+    filesystem, which the default temporary directory may not belong to.
+    """
+    directory, name = os.path.split(os.path.abspath(path))
+    return tempfile.NamedTemporaryFile(
+        mode="w+", dir=directory, prefix=name + ".", suffix=".tmp", delete=False
+    )
+
+
+def _write_tmp_file(path, content):
+    """Write content to a temporary file next to path, and return its path."""
+    tmpfp = _create_tmp_file(path)
     try:
         with tmpfp:
             if isinstance(content, str):
                 tmpfp.write(content)
             else:
                 content(tmpfp)
-    except Exception:
-        try:
-            os.unlink(tmpfp.name)
-        except (IOError, OSError):
-            pass
+            # Make sure the content is on the disk before it replaces anything
+            tmpfp.flush()
+            os.fsync(tmpfp.fileno())
+    except BaseException:
+        _unlink_quietly(tmpfp.name)
         raise
-    else:
-        if os.path.exists(path):
-            try:
-                os.unlink(path + ext)
-            except OSError:
-                pass
-            shutil.move(path, path + ext)
+    return tmpfp.name
 
-        shutil.move(tmpfp.name, path)
+
+def _replace_with_copy(source, destination):
+    """Replace destination with a copy of source, leaving source in place."""
+    with _create_tmp_file(destination) as tmpfp:
+        pass
+    try:
+        shutil.copy2(source, tmpfp.name)
+        os.replace(tmpfp.name, destination)
+    except BaseException:
+        _unlink_quietly(tmpfp.name)
+        raise
+
+
+def _unlink_quietly(path):
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
 
 
 def deduplicate(sequence):
