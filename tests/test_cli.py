@@ -41,6 +41,24 @@ VALID_DATES_DATA = [
         "14:05",
         arrow.now().replace(hour=14, minute=5, second=0).format("YYYY-MM-DD HH:mm:ss"),
     ),
+    (
+        "8:23",
+        arrow.now().replace(hour=8, minute=23, second=0).format("YYYY-MM-DD HH:mm:ss"),
+    ),
+    (
+        "8:5",
+        arrow.now().replace(hour=8, minute=5, second=0).format("YYYY-MM-DD HH:mm:ss"),
+    ),
+    (
+        "8:5:5",
+        arrow.now().replace(hour=8, minute=5, second=5).format("YYYY-MM-DD HH:mm:ss"),
+    ),
+    (
+        "8:23:45",
+        arrow.now().replace(hour=8, minute=23, second=45).format("YYYY-MM-DD HH:mm:ss"),
+    ),
+    ("2018-04-10 8:23", "2018-04-10 08:23:00"),
+    ("2018-04-10T8:23:45", "2018-04-10 08:23:45"),
     ("2018-W08", "2018-02-19 00:00:00"),  # week dates
     ("2018W08", "2018-02-19 00:00:00"),
     ("2018-W08-2", "2018-02-20 00:00:00"),
@@ -62,6 +80,8 @@ INVALID_DATES_DATA = [
     ("14.05"),
     ("yesterday 10:15"),  # no text before a time
     ("yesterday 10:15:30"),
+    ("yesterday 8:23"),
+    ("123:45"),
     ("2018-04-10T"),
     ("2018-04-10T12:30:43."),
 ]
@@ -69,6 +89,8 @@ INVALID_DATES_DATA = [
 VALID_TIMES_DATA = [
     ("14:12"),
     ("14:12:43"),
+    ("14:5"),
+    ("14:5:3"),
     ("2019-04-10T14:12"),
     ("2019-04-10T14:12:43"),
 ]

@@ -5,6 +5,7 @@ import itertools
 import json
 import operator
 import os
+import re
 from functools import reduce, wraps
 
 import arrow
@@ -119,16 +120,26 @@ class DateTimeParamType(click.ParamType):
                 date = apply_weekday_offset(start_time=date, week_start=week_start)
             return date
 
+    @staticmethod
+    def _pad_time_components(value: str) -> str:
+        """Pad single-digit hour, minute and second components with zeros."""
+        match = re.search(r"(?<![\d:])(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$", value)
+        if match is None:
+            return value
+        padded = ":".join(part.zfill(2) for part in match.groups() if part is not None)
+        return f"{value[: match.start()]}{padded}"
+
     def _parse_multiformat(self, value) -> arrow:
         date = None
+        normalized = self._pad_time_components(value)
         for fmt in (None, "HH:mm:ss", "HH:mm"):
             try:
                 if fmt is None:
-                    date = arrow.get(value)
+                    date = arrow.get(normalized)
                 else:
-                    date = arrow.get(value, fmt)
+                    date = arrow.get(normalized, fmt)
                     # arrow ignores text before the time ("yesterday 10:15")
-                    if date.format(fmt) != value:
+                    if date.format(fmt) != normalized:
                         date = None
                         continue
                     date = arrow.now().replace(

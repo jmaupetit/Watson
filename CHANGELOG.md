@@ -11,6 +11,8 @@ and this project adheres to
 ### Added
 
 - Add a Nix flake development shell (with direnv support)
+- Accept timestamps without leading zeros, such as `8:23`, in date and
+  time options
 
 ### Fixed
 
