@@ -16,6 +16,10 @@ and this project adheres to
 
 - Reject times with leading text, such as `yesterday 10:15`, instead of silently
   dropping the text and using today
+- Never leave the frames file missing or truncated when saving is interrupted or
+  the disk is full (#499)
+- Report an empty frames file when its backup has frames, instead of silently
+  starting over with no frames (#499)
 
 ## [3.0.2] - 2026-11-26
 

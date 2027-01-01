@@ -3,6 +3,7 @@
 import collections as co
 import csv
 import datetime
+import errno
 import functools
 import json
 import operator
@@ -138,27 +139,60 @@ def test_safe_save(config_dir):
     assert os.path.getmtime(save_file) >= os.path.getmtime(backup_file)
 
 
-def test_safe_save_tmpfile_on_other_filesystem(config_dir, mocker):
-    """Test safe save with a temporary file on another filesystem."""
+def test_safe_save_writes_next_to_the_destination(config_dir):
+    """The temporary file should be on the same filesystem as the destination."""
+    save_file = os.path.join(config_dir, "test")
+    written = []
+
+    safe_save(save_file, lambda f: written.append(f.name))
+
+    assert os.path.dirname(written[0]) == os.path.abspath(config_dir)
+    assert os.listdir(config_dir) == ["test"]
+
+
+@pytest.mark.parametrize("failing", ["os.fsync", "shutil.copy2", "os.replace"])
+def test_safe_save_interrupted(config_dir, mocker, failing):
+    """The saved file and its backup should survive an error at any step."""
     save_file = os.path.join(config_dir, "test")
     backup_file = os.path.join(config_dir, "test" + ".bak")
+    safe_save(save_file, "First")
+    safe_save(save_file, "Second")
 
-    assert not os.path.exists(save_file)
-    safe_save(save_file, lambda f: f.write("Success"))
-    assert os.path.exists(save_file)
-    assert not os.path.exists(backup_file)
-
-    with open(save_file) as fp:
-        assert fp.read() == "Success"
-
-    # simulate tmpfile being on another file-system
-    # OSError is caught and handled by shutil.move() used by save_safe()
-    mocker.patch("os.rename", side_effect=OSError)
-    safe_save(save_file, "Again")
-    assert os.path.exists(backup_file)
+    mocker.patch(failing, side_effect=OSError(errno.ENOSPC, "No space left"))
+    with pytest.raises(OSError):
+        safe_save(save_file, "Third")
 
     with open(save_file) as fp:
-        assert fp.read() == "Again"
+        assert fp.read() == "Second"
+    with open(backup_file) as fp:
+        assert fp.read() == "First"
+    assert sorted(os.listdir(config_dir)) == ["test", "test.bak"]
+
+
+def test_safe_save_never_removes_the_destination(config_dir, mocker):
+    """Another process should find a complete file at every step of a save."""
+    save_file = os.path.join(config_dir, "test")
+    safe_save(save_file, "First")
+    seen = []
+
+    def spy(function):
+        def wrapper(*args, **kwargs):
+            for step in (lambda: None, lambda: function(*args, **kwargs)):
+                step()
+                with open(save_file) as fp:
+                    seen.append(fp.read())
+
+        return wrapper
+
+    for name, function in (
+        ("os.unlink", os.unlink),
+        ("os.rename", os.rename),
+        ("os.replace", os.replace),
+    ):
+        mocker.patch(name, side_effect=spy(function))
+    safe_save(save_file, "Second")
+
+    assert set(seen) == {"First", "Second"}
 
 
 def test_safe_save_with_exception(config_dir):

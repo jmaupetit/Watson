@@ -1,5 +1,6 @@
 """Unit tests for the main 'watson' module."""
 
+import errno
 import json
 import os
 
@@ -208,6 +209,41 @@ def test_given_frames(config_dir, mocker):
     assert len(watson.frames) == 1
     assert watson.frames[0].project == "bar"
     assert watson.frames[0].tags == ["A", "B"]
+
+
+def test_frames_with_empty_file_and_a_backup(config_dir):
+    """An emptied frames file should not silently drop the whole history."""
+    watson = Watson(config_dir=config_dir)
+    for hour in (4000, 4001):
+        watson.frames.add("foo", hour * 3600, hour * 3600 + 10)
+        watson.save()
+    with open(watson.frames_file, "w"):
+        pass
+
+    with pytest.raises(WatsonError, match=r"frames\.bak has 1 frame"):
+        Watson(config_dir=config_dir).add(
+            "bar", arrow.get(4002 * 3600), arrow.get(4003 * 3600), []
+        )
+
+    # Deleting the frames file is the documented way to start over
+    os.remove(watson.frames_file)
+    assert len(Watson(config_dir=config_dir).frames) == 0
+
+    # The backup still has the history
+    os.replace(watson.frames_file + ".bak", watson.frames_file)
+    assert len(Watson(config_dir=config_dir).frames) == 1
+
+
+def test_save_error_without_filename(config_dir, mocker):
+    """An error that names no file should point to the application folder."""
+    watson = Watson(config_dir=config_dir, frames=[], current=None)
+    watson.frames.add("foo", 4000, 4010)
+    mocker.patch("os.fsync", side_effect=OSError(errno.ENOSPC, "No space left"))
+
+    with pytest.raises(WatsonError) as error:
+        watson.save()
+    assert "None" not in str(error.value)
+    assert str(config_dir) in str(error.value)
 
 
 def test_frames_with_empty_given_state(config_dir, mocker):
